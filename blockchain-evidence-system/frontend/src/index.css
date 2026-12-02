@@ -1,0 +1,239 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #080c14;
+  --bg-secondary: #0d1520;
+  --bg-card: rgba(13, 21, 32, 0.8);
+  --accent-blue: #1e90ff;
+  --accent-cyan: #00d4ff;
+  --accent-green: #00ff88;
+  --accent-red: #ff3366;
+  --accent-yellow: #ffcc00;
+  --border-glass: rgba(30, 144, 255, 0.2);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #475569;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track { background: #0d1520; }
+::-webkit-scrollbar-thumb { background: #1e4080; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #1e90ff; }
+
+/* Glass card */
+.glass-card {
+  background: rgba(13, 21, 32, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(30, 144, 255, 0.15);
+  border-radius: 12px;
+}
+
+.glass-card-hover {
+  transition: all 0.3s ease;
+}
+.glass-card-hover:hover {
+  border-color: rgba(30, 144, 255, 0.4);
+  box-shadow: 0 0 20px rgba(30, 144, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Glow effects */
+.glow-blue { box-shadow: 0 0 15px rgba(30, 144, 255, 0.3); }
+.glow-green { box-shadow: 0 0 15px rgba(0, 255, 136, 0.3); }
+.glow-red { box-shadow: 0 0 15px rgba(255, 51, 102, 0.3); }
+.glow-yellow { box-shadow: 0 0 15px rgba(255, 204, 0, 0.3); }
+
+/* Status pills */
+.status-verified { color: #00ff88; background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.3); }
+.status-pending { color: #ffcc00; background: rgba(255, 204, 0, 0.1); border: 1px solid rgba(255, 204, 0, 0.3); }
+.status-tampered { color: #ff3366; background: rgba(255, 51, 102, 0.1); border: 1px solid rgba(255, 51, 102, 0.3); }
+.status-failed { color: #ff6b35; background: rgba(255, 107, 53, 0.1); border: 1px solid rgba(255, 107, 53, 0.3); }
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, #1e90ff, #0066cc);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.5px;
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #3aa0ff, #1e90ff);
+  box-shadow: 0 0 20px rgba(30, 144, 255, 0.4);
+  transform: translateY(-1px);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #1e90ff;
+  border: 1px solid rgba(30, 144, 255, 0.4);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-secondary:hover {
+  background: rgba(30, 144, 255, 0.1);
+  border-color: #1e90ff;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ff3366, #cc0033);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-danger:hover { box-shadow: 0 0 20px rgba(255, 51, 102, 0.4); }
+
+/* Input fields */
+.input-field {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(30, 144, 255, 0.2);
+  color: #e2e8f0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  width: 100%;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.input-field:focus {
+  border-color: #1e90ff;
+  box-shadow: 0 0 0 3px rgba(30, 144, 255, 0.1);
+}
+.input-field::placeholder { color: #475569; }
+
+/* Grid scanner line */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(30, 144, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 144, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Hash display */
+.hash-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #00d4ff;
+  word-break: break-all;
+  background: rgba(0, 212, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 212, 255, 0.15);
+}
+
+/* Animation for page transitions */
+.page-enter {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Role badge */
+.role-admin { color: #ff3366; background: rgba(255, 51, 102, 0.1); border: 1px solid rgba(255, 51, 102, 0.3); }
+.role-police { color: #1e90ff; background: rgba(30, 144, 255, 0.1); border: 1px solid rgba(30, 144, 255, 0.3); }
+.role-forensic { color: #00ff88; background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.3); }
+.role-auditor { color: #ffcc00; background: rgba(255, 204, 0, 0.1); border: 1px solid rgba(255, 204, 0, 0.3); }
+
+/* Sidebar active */
+.sidebar-active {
+  background: rgba(30, 144, 255, 0.15);
+  border-left: 3px solid #1e90ff;
+  color: #1e90ff;
+}
+
+/* Loading spinner */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(30, 144, 255, 0.3);
+  border-top: 2px solid #1e90ff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* Blockchain tx badge */
+.tx-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #00d4ff;
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+/* Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-table thead tr {
+  background: rgba(30, 144, 255, 0.08);
+  border-bottom: 1px solid rgba(30, 144, 255, 0.2);
+}
+.data-table thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.data-table tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  transition: background 0.2s;
+}
+.data-table tbody tr:hover { background: rgba(30, 144, 255, 0.05); }
+.data-table tbody td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #cbd5e1;
+}
