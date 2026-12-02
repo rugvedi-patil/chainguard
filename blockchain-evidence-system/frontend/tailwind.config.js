@@ -4,20 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        'evidence-dark': '#080c14',
-        'evidence-navy': '#0d1520',
-        'evidence-blue': '#0f2744',
-        'evidence-accent': '#1e90ff',
-        'evidence-cyan': '#00d4ff',
-        'evidence-green': '#00ff88',
-        'evidence-red': '#ff3366',
-        'evidence-yellow': '#ffcc00',
+        'evidence-dark': '#050F0B',
+        'evidence-navy': '#091B13',
+        'evidence-blue': '#10251B',
+        'evidence-accent': '#79AC8B',
+        'evidence-cyan': '#A5C9AF',
+        'evidence-green': '#75B798',
+        'evidence-red': '#D58A80',
+        'evidence-yellow': '#C7AA6D',
         'evidence-glass': 'rgba(255,255,255,0.05)',
       },
       fontFamily: {
-        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
-        display: ['Rajdhani', 'Impact', 'sans-serif'],
-        body: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'Courier New', 'monospace'],
+        display: ['Barlow Semi Condensed', 'Impact', 'sans-serif'],
+        body: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
       },
       backdropBlur: {
         xs: '2px',
@@ -35,8 +35,8 @@ export default {
           '100%': { transform: 'translateY(100vh)' }
         },
         glow: {
-          '0%': { boxShadow: '0 0 5px #1e90ff, 0 0 10px #1e90ff' },
-          '100%': { boxShadow: '0 0 20px #1e90ff, 0 0 40px #00d4ff' }
+          '0%': { boxShadow: '0 0 5px #79AC8B, 0 0 10px #79AC8B' },
+          '100%': { boxShadow: '0 0 20px #79AC8B, 0 0 40px #A5C9AF' }
         },
         fadeIn: {
           '0%': { opacity: '0' },

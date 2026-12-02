@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const Case = require('../models/Case');
-const Evidence = require('../models/Evidence');
+const Case = require('../utils/workspaceModel')(require('../models/Case'));
+const { canAccessCase, requireCaseAccess } =
+  require('../middleware/caseAccess');
+const Evidence = require('../utils/workspaceModel')(require('../models/Evidence'));
 const { authenticate, authorize } = require('../middleware/auth');
 const { createAuditLog } = require('../utils/auditLogger');
 
@@ -11,7 +13,11 @@ router.get('/', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'
     const { status, priority, category, page = 1, limit = 20 } = req.query;
     const filter = {};
 
-    if (req.user.role === 'POLICE') filter.assignedOfficer = req.user._id;
+    if (req.user.role === 'POLICE')
+      filter.assignedOfficer = req.user._id;
+
+    if (req.user.role === 'FORENSIC')
+      filter.assignedForensic = req.user._id;
     if (status)   filter.status   = status;
     if (priority) filter.priority = priority;
     if (category) filter.category = category;
@@ -112,9 +118,10 @@ router.get('/:id', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDIT
 
     if (!caseDoc) return res.status(404).json({ error: 'Case not found' });
 
-    if (req.user.role === 'POLICE' &&
-        caseDoc.assignedOfficer?._id.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: 'Access denied to this case' });
+    if (!canAccessCase(req.user, caseDoc)) {
+      return res.status(404).json({
+        error: 'Case not found'
+      });
     }
 
     const evidence = await Evidence.find({ caseId: caseDoc._id, isDeleted: false })
@@ -140,7 +147,8 @@ router.get('/:id', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDIT
 });
 
 // PUT /api/cases/:id
-router.put('/:id', authenticate, authorize('ADMIN', 'POLICE'), async (req, res) => {
+router.put('/:id', authenticate,
+  authorize('ADMIN', 'POLICE'), requireCaseAccess, async (req, res) => {
   try {
     const { status, priority, description, assignedForensic } = req.body;
     const caseDoc = await Case.findById(req.params.id);
@@ -149,7 +157,14 @@ router.put('/:id', authenticate, authorize('ADMIN', 'POLICE'), async (req, res) 
     if (status)           caseDoc.status           = status;
     if (priority)         caseDoc.priority         = priority;
     if (description)      caseDoc.description      = description;
-    if (assignedForensic) caseDoc.assignedForensic = assignedForensic;
+    if (assignedForensic) {
+      if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({
+          error: 'Only administrators can assign forensic officers'
+        });
+      }
+      caseDoc.assignedForensic = assignedForensic;
+    }
 
     if (status === 'CLOSED') {
       caseDoc.closedAt = new Date();

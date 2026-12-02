@@ -1,3 +1,4 @@
+import ExaminationPanel from '../components/ExaminationPanel';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -10,9 +11,9 @@ import {
 import TamperSimulator from '../components/TamperSimulator';
 
 const STATUS_MAP = {
-  VERIFIED: { icon: CheckCircle, color: '#00ff88', label: 'VERIFIED — Hash matches blockchain record' },
-  PENDING:  { icon: Clock,       color: '#ffcc00', label: 'PENDING — Awaiting forensic verification' },
-  TAMPERED: { icon: AlertTriangle, color: '#ff3366', label: 'TAMPERED — Hash mismatch detected!' },
+  VERIFIED: { icon: CheckCircle, color: '#75B798', label: 'VERIFIED — Hash matches blockchain record' },
+  PENDING:  { icon: Clock,       color: '#C7AA6D', label: 'PENDING — Awaiting forensic verification' },
+  TAMPERED: { icon: AlertTriangle, color: '#D58A80', label: 'TAMPERED — Hash mismatch detected!' },
   FAILED:   { icon: XCircle,     color: '#ff6b35', label: 'FAILED — Blockchain verification error' },
 };
 
@@ -20,13 +21,13 @@ const CopyBtn = ({ value }) => {
   const [copied, setCopied] = useState(false);
   return (
     <button onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-      className="text-slate-600 hover:text-blue-400 transition-colors" title="Copy">
+      className="text-slate-600 hover:text-emerald-400 transition-colors" title="Copy">
       {copied ? <CheckCircle size={11} className="text-green-400" /> : <Copy size={11} />}
     </button>
   );
 };
 
-const HashField = ({ label, value, color = '#00d4ff' }) => value ? (
+const HashField = ({ label, value, color = '#A5C9AF' }) => value ? (
   <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.3)', border: `1px solid ${color}1a` }}>
     <div className="flex items-center justify-between mb-1.5">
       <span className="text-xs font-mono uppercase tracking-widest" style={{ color }}>{label}</span>
@@ -37,15 +38,15 @@ const HashField = ({ label, value, color = '#00d4ff' }) => value ? (
 ) : null;
 
 const ACTION_STYLES = {
-  UPLOADED:    { color: '#1e90ff', icon: '📤', label: 'UPLOADED TO SYSTEM' },
-  ACCESSED:    { color: '#ffcc00', icon: '👁', label: 'ACCESSED' },
-  VERIFIED:    { color: '#00ff88', icon: '✅', label: 'INTEGRITY VERIFIED' },
-  TRANSFERRED: { color: '#00d4ff', icon: '🔄', label: 'TRANSFERRED' },
-  FLAGGED:     { color: '#ff3366', icon: '🚩', label: 'FLAGGED' },
+  UPLOADED:    { color: '#79AC8B', icon: '📤', label: 'UPLOADED TO SYSTEM' },
+  ACCESSED:    { color: '#C7AA6D', icon: '👁', label: 'ACCESSED' },
+  VERIFIED:    { color: '#75B798', icon: '✅', label: 'INTEGRITY VERIFIED' },
+  TRANSFERRED: { color: '#A5C9AF', icon: '🔄', label: 'TRANSFERRED' },
+  FLAGGED:     { color: '#D58A80', icon: '🚩', label: 'FLAGGED' },
 };
 
 const CustodyItem = ({ event, index, isLast }) => {
-  const style = ACTION_STYLES[event.action] || { color: '#64748b', icon: '•', label: event.action };
+  const style = ACTION_STYLES[event.action] || { color: '#91A99B', icon: '•', label: event.action };
   return (
     <div className="flex gap-3">
       {/* chain line + block icon */}
@@ -71,7 +72,7 @@ const CustodyItem = ({ event, index, isLast }) => {
             <div className="flex items-center gap-1.5 mb-1.5 text-xs font-mono text-slate-400">
               <User size={10} /> {event.performedBy?.name || 'System'}
               {event.walletAddress && (
-                <span className="text-cyan-600 ml-2">{event.walletAddress.slice(0,8)}...{event.walletAddress.slice(-4)}</span>
+                <span className="text-emerald-600 ml-2">{event.walletAddress.slice(0,8)}...{event.walletAddress.slice(-4)}</span>
               )}
             </div>
           )}
@@ -81,9 +82,9 @@ const CustodyItem = ({ event, index, isLast }) => {
           {/* tx hash if present */}
           {event.txHash && (
             <div className="flex items-center gap-1.5 mt-2 p-1.5 rounded text-xs font-mono"
-              style={{ background: 'rgba(0,212,255,0.05)', border: '1px solid rgba(0,212,255,0.15)' }}>
-              <Cpu size={10} style={{ color:'#00d4ff' }} />
-              <span className="text-cyan-500">TX:</span>
+              style={{ background: 'rgba(165,201,175,0.05)', border: '1px solid rgba(165,201,175,0.15)' }}>
+              <Cpu size={10} style={{ color:'#A5C9AF' }} />
+              <span className="text-emerald-500">TX:</span>
               <span className="text-slate-400 truncate">{event.txHash}</span>
             </div>
           )}
@@ -144,6 +145,8 @@ export default function EvidenceViewer() {
         className="inline-flex items-center gap-2 text-slate-500 hover:text-white text-sm">
         <ArrowLeft size={15} /> Back to Case
       </Link>
+      <ExaminationPanel evidenceId={id} />
+
 
       {/* Header */}
       <div className="glass-card p-6">
@@ -168,8 +171,8 @@ export default function EvidenceViewer() {
       {/* Verification result — shows AFTER verify is clicked */}
       {verifyResult && (
         <div className="glass-card p-5" style={{
-          border: `2px solid ${verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(0,255,136,0.5)' : 'rgba(255,51,102,0.5)'}`,
-          background: verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(0,255,136,0.04)' : 'rgba(255,51,102,0.04)'
+          border: `2px solid ${verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(117,183,152,0.5)' : 'rgba(213,138,128,0.5)'}`,
+          background: verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(117,183,152,0.04)' : 'rgba(213,138,128,0.04)'
         }}>
           <div className="flex items-center gap-2 mb-4">
             {verifyResult.integrityCheck === 'VERIFIED'
@@ -182,7 +185,7 @@ export default function EvidenceViewer() {
 
           {/* side-by-side hash comparison */}
           <div className="grid md:grid-cols-2 gap-3 mb-3">
-            <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(0,255,136,0.2)' }}>
+            <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(117,183,152,0.2)' }}>
               <div className="text-xs font-mono text-green-500 mb-2">⛓ HASH ON BLOCKCHAIN (immutable)</div>
               <div className="text-xs font-mono break-all text-slate-300">
                 {verifyResult.blockchainData?.fileHash || evidence.fileHash}
@@ -190,10 +193,10 @@ export default function EvidenceViewer() {
             </div>
             <div className="p-3 rounded-lg" style={{
               background: 'rgba(0,0,0,0.3)',
-              border: `1px solid ${verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(0,255,136,0.2)' : 'rgba(255,51,102,0.3)'}`
+              border: `1px solid ${verifyResult.integrityCheck === 'VERIFIED' ? 'rgba(117,183,152,0.2)' : 'rgba(213,138,128,0.3)'}`
             }}>
               <div className="text-xs font-mono mb-2"
-                style={{ color: verifyResult.integrityCheck === 'VERIFIED' ? '#4ade80' : '#ff3366' }}>
+                style={{ color: verifyResult.integrityCheck === 'VERIFIED' ? '#79AC8B' : '#D58A80' }}>
                 {verifyResult.integrityCheck === 'VERIFIED' ? '✓ HASH IN DATABASE (matches)' : '✗ HASH IN DATABASE (MISMATCH)'}
               </div>
               <div className="text-xs font-mono break-all text-slate-300">{evidence.fileHash}</div>
@@ -201,9 +204,9 @@ export default function EvidenceViewer() {
           </div>
 
           <div className="text-xs font-mono p-2 rounded"
-            style={{ background: 'rgba(0,0,0,0.2)', color: verifyResult.integrityCheck === 'VERIFIED' ? '#4ade80' : '#ff3366' }}>
+            style={{ background: 'rgba(0,0,0,0.2)', color: verifyResult.integrityCheck === 'VERIFIED' ? '#79AC8B' : '#D58A80' }}>
             {verifyResult.integrityCheck === 'VERIFIED'
-              ? '→ Hashes match. File has NOT been modified since upload. Evidence is admissible.'
+              ? 'Evidence matches the recorded integrity references.'
               : '→ Hashes DO NOT match. File has been modified after upload. Evidence may be compromised.'}
           </div>
 
@@ -211,11 +214,11 @@ export default function EvidenceViewer() {
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono">
               <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.2)' }}>
                 <span className="text-slate-600">Uploader wallet: </span>
-                <span className="text-cyan-600">{verifyResult.blockchainData.uploader?.slice(0,12)}...</span>
+                <span className="text-emerald-600">{verifyResult.blockchainData.uploader?.slice(0,12)}...</span>
               </div>
               <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.2)' }}>
                 <span className="text-slate-600">Stored at: </span>
-                <span className="text-cyan-600">{verifyResult.blockchainData.timestamp ? new Date(verifyResult.blockchainData.timestamp * 1000).toLocaleString() : '—'}</span>
+                <span className="text-emerald-600">{verifyResult.blockchainData.timestamp ? new Date(verifyResult.blockchainData.timestamp * 1000).toLocaleString() : '—'}</span>
               </div>
             </div>
           )}
@@ -227,38 +230,60 @@ export default function EvidenceViewer() {
         <h2 className="font-display font-bold text-white text-sm flex items-center gap-2">
           <Hash size={15} className="text-yellow-400" /> Cryptographic Proof
         </h2>
-        <HashField label="SHA-256 File Hash" value={evidence.fileHash} color="#ffcc00" />
-        <HashField label="IPFS Content ID (CID)" value={evidence.ipfsCID} color="#1e90ff" />
-        <HashField label="Blockchain Transaction Hash" value={evidence.blockchainTx} color="#00d4ff" />
+        <HashField label="SHA-256 File Hash" value={evidence.fileHash} color="#C7AA6D" />
+        <HashField label="IPFS Content ID (CID)" value={evidence.ipfsCID} color="#79AC8B" />
+        <HashField label="Blockchain Transaction Hash" value={evidence.blockchainTx} color="#A5C9AF" />
 
         {evidence.blockchainTx && (
           <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-            <div className="p-2 rounded" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(0,212,255,0.1)' }}>
-              <span className="text-slate-600">Block: </span><span className="text-cyan-400">#{evidence.blockchainBlock || '—'}</span>
+            <div className="p-2 rounded" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(165,201,175,0.1)' }}>
+              <span className="text-slate-600">Block: </span><span className="text-emerald-400">#{evidence.blockchainBlock || '—'}</span>
             </div>
-            <div className="p-2 rounded" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(0,212,255,0.1)' }}>
-              <span className="text-slate-600">Network: </span><span className="text-cyan-400">Hardhat Local (31337)</span>
+            <div className="p-2 rounded" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(165,201,175,0.1)' }}>
+              <span className="text-slate-600">Network: </span><span className="text-emerald-400">Ethereum Sepolia (11155111)</span>
             </div>
           </div>
         )}
 
         {/* IPFS visual proof */}
         {evidence.ipfsUrl && (
-          <div className="p-3 rounded-xl" style={{ background:'rgba(30,144,255,0.05)', border:'1px solid rgba(30,144,255,0.2)' }}>
+          <div className="p-3 rounded-xl" style={{ background:'rgba(121,172,139,0.05)', border:'1px solid rgba(121,172,139,0.2)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <Globe size={13} className="text-blue-400" />
-              <span className="text-xs font-mono font-bold text-blue-400">FILE ON IPFS — DECENTRALIZED STORAGE</span>
+              <Globe size={13} className="text-emerald-400" />
+              <span className="text-xs font-mono font-bold text-emerald-400">FILE ON IPFS — DECENTRALIZED STORAGE</span>
             </div>
             <p className="text-xs text-slate-500 font-mono mb-2">
-              This file is permanently pinned on the IPFS network via Pinata. It is accessible from any node worldwide using the CID above.
+              Encrypted evidence is stored through Pinata using content-addressed storage. Authorized users can retrieve and verify the original file.
             </p>
-            <a href={evidence.ipfsUrl} target="_blank" rel="noreferrer"
+            <a href="#" onClick={async (event) => {
+      event.preventDefault();
+      try {
+        const response = await axios.get(
+          `/evidence/${evidence._id}/download`,
+          { responseType: 'blob' }
+        );
+        const url = URL.createObjectURL(
+          new Blob([response.data], {
+            type: 'application/octet-stream'
+          })
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = evidence.originalName || 'evidence.bin';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        alert('Secure download unavailable. Evidence integrity or access could not be confirmed.');
+      }
+    }}
               className="flex items-center justify-center gap-2 w-full py-2 rounded-lg text-sm font-mono font-bold transition-all"
-              style={{ background:'rgba(30,144,255,0.12)', border:'1px solid rgba(30,144,255,0.35)', color:'#1e90ff' }}>
-              <Globe size={14} /> 🌐 View File on IPFS Gateway →
+              style={{ background:'rgba(121,172,139,0.12)', border:'1px solid rgba(121,172,139,0.35)', color:'#79AC8B' }}>
+              <Globe size={14} /> Download Evidence
             </a>
             <p className="text-xs text-slate-700 font-mono mt-2 text-center">
-              Opens: gateway.pinata.cloud/ipfs/{evidence.ipfsCID?.slice(0,20)}...
+              Encrypted IPFS content: {evidence.ipfsCID?.slice(0,20)}...
             </p>
           </div>
         )}
@@ -307,7 +332,7 @@ export default function EvidenceViewer() {
           {evidence.chainOfCustody?.length > 0 && (
         <div className="glass-card p-5">
           <h2 className="font-display font-bold text-white mb-5 flex items-center gap-2 text-sm">
-            <LinkIcon size={15} className="text-blue-400" /> Chain of Custody Timeline
+            <LinkIcon size={15} className="text-emerald-400" /> Chain of Custody Timeline
             <span className="text-xs text-slate-600 font-mono">({evidence.chainOfCustody.length} blocks)</span>
           </h2>
           <div className="space-y-0">
@@ -316,8 +341,8 @@ export default function EvidenceViewer() {
             ))}
           </div>
           <div className="mt-2 p-2.5 rounded-lg text-xs font-mono"
-            style={{ background:'rgba(0,255,136,0.04)', border:'1px solid rgba(0,255,136,0.15)', color:'#4ade80' }}>
-            ✓ Every custody event is permanently recorded. This chain cannot be modified or deleted.
+            style={{ background:'rgba(117,183,152,0.04)', border:'1px solid rgba(117,183,152,0.15)', color:'#79AC8B' }}>
+            Custody events are recorded in the application audit trail.
           </div>
         </div>
       )}

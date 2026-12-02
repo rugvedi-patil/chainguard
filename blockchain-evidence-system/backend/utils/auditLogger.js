@@ -1,4 +1,4 @@
-const AuditLog = require('../models/AuditLog');
+const AuditLog = require('../utils/workspaceModel')(require('../models/AuditLog'));
 
 const createAuditLog = async ({
   action,

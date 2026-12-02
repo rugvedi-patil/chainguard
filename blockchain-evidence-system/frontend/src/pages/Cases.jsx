@@ -4,8 +4,8 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { FolderOpen, Plus, Search, Clock, CheckCircle, AlertTriangle, Cpu, Shield } from 'lucide-react';
 
-const PRIORITY_COLOR = { CRITICAL:'#ff3366', HIGH:'#ff6b35', MEDIUM:'#ffcc00', LOW:'#00ff88' };
-const STATUS_COLOR   = { OPEN:'#1e90ff', UNDER_INVESTIGATION:'#ffcc00', CLOSED:'#00ff88', ARCHIVED:'#64748b' };
+const PRIORITY_COLOR = { CRITICAL:'#D58A80', HIGH:'#ff6b35', MEDIUM:'#C7AA6D', LOW:'#75B798' };
+const STATUS_COLOR   = { OPEN:'#79AC8B', UNDER_INVESTIGATION:'#C7AA6D', CLOSED:'#75B798', ARCHIVED:'#91A99B' };
 
 const CreateCaseModal = ({ onClose, onCreated }) => {
   const [form, setForm] = useState({ title:'', description:'', incidentDate:'', location:'', priority:'MEDIUM', category:'OTHER' });
@@ -24,9 +24,9 @@ const CreateCaseModal = ({ onClose, onCreated }) => {
     <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
       <div className="glass-card w-full max-w-lg p-6 animate-slideUp">
         <h2 className="font-display font-bold text-xl text-white mb-5 flex items-center gap-2">
-          <Plus size={20} className="text-blue-400" /> Create New Case
+          <Plus size={20} className="text-emerald-400" /> Create New Case
         </h2>
-        {error && <div className="mb-4 p-3 rounded-lg text-sm text-red-400" style={{ background:'rgba(255,51,102,0.1)', border:'1px solid rgba(255,51,102,0.3)' }}>{error}</div>}
+        {error && <div className="mb-4 p-3 rounded-lg text-sm text-red-400" style={{ background:'rgba(213,138,128,0.1)', border:'1px solid rgba(213,138,128,0.3)' }}>{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-mono text-slate-500 mb-1.5 uppercase tracking-wider">Case Title *</label>
@@ -122,7 +122,7 @@ export default function Cases() {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold text-white flex items-center gap-2">
-            <FolderOpen size={24} className="text-blue-400" /> Case Files
+            <FolderOpen size={24} className="text-emerald-400" /> Case Files
           </h1>
           <p className="text-slate-500 text-sm mt-1">{total} total cases</p>
         </div>
@@ -136,10 +136,10 @@ export default function Cases() {
       {/* ── BLOCKCHAIN STATS BAR ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { icon: FolderOpen,    label:'Total Cases',      value: total,                color:'#1e90ff' },
-          { icon: Cpu,           label:'Evidence On-Chain', value: chainStats.onChain,  color:'#00d4ff' },
-          { icon: CheckCircle,   label:'Verified',         value: chainStats.verified,  color:'#00ff88' },
-          { icon: AlertTriangle, label:'Tampered',         value: chainStats.tampered,  color:'#ff3366' },
+          { icon: FolderOpen,    label:'Total Cases',      value: total,                color:'#79AC8B' },
+          { icon: Cpu,           label:'Evidence On-Chain', value: chainStats.onChain,  color:'#A5C9AF' },
+          { icon: CheckCircle,   label:'Verified',         value: chainStats.verified,  color:'#75B798' },
+          { icon: AlertTriangle, label:'Tampered',         value: chainStats.tampered,  color:'#D58A80' },
         ].map(({ icon:Icon, label, value, color }) => (
           <div key={label} className="rounded-xl p-3 flex items-center gap-3"
             style={{ background:`${color}08`, border:`1px solid ${color}20` }}>
@@ -182,15 +182,15 @@ export default function Cases() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(c => {
-            const sc = STATUS_COLOR[c.status] || '#64748b';
-            const pc = PRIORITY_COLOR[c.priority] || '#64748b';
+            const sc = STATUS_COLOR[c.status] || '#91A99B';
+            const pc = PRIORITY_COLOR[c.priority] || '#91A99B';
             return (
               <Link key={c._id} to={`/cases/${c._id}`} className="glass-card glass-card-hover p-5 block group">
 
                 {/* title + priority dot */}
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-white truncate mb-0.5 group-hover:text-blue-400 transition-colors">{c.title}</h3>
+                    <h3 className="font-medium text-white truncate mb-0.5 group-hover:text-emerald-400 transition-colors">{c.title}</h3>
                     <span className="text-xs font-mono text-slate-600">{c.caseNumber}</span>
                   </div>
                   <div className="w-2 h-2 rounded-full ml-2 mt-1.5 flex-shrink-0"
@@ -207,11 +207,11 @@ export default function Cases() {
                 </div>
 
                 {/* blockchain evidence mini-bar */}
-                <div className="mb-3 p-2 rounded-lg" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(0,212,255,0.1)' }}>
+                <div className="mb-3 p-2 rounded-lg" style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(165,201,175,0.1)' }}>
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-1 text-xs font-mono">
-                      <Cpu size={10} style={{ color:'#00d4ff' }} />
-                      <span className="text-cyan-500">{c.evidenceCount || 0} evidence on-chain</span>
+                      <Cpu size={10} style={{ color:'#A5C9AF' }} />
+                      <span className="text-emerald-500">{c.evidenceCount || 0} evidence on-chain</span>
                     </div>
                     {c.evidenceCount > 0 && (
                       <div className="flex items-center gap-1 text-xs font-mono">
@@ -221,9 +221,9 @@ export default function Cases() {
                     )}
                   </div>
                   {/* progress bar */}
-                  <div className="h-1 rounded-full" style={{ background:'rgba(0,212,255,0.1)' }}>
+                  <div className="h-1 rounded-full" style={{ background:'rgba(165,201,175,0.1)' }}>
                     <div className="h-full rounded-full transition-all"
-                      style={{ background:'linear-gradient(90deg,#00d4ff,#1e90ff)', width: c.evidenceCount > 0 ? '100%' : '0%' }} />
+                      style={{ background:'linear-gradient(90deg,#A5C9AF,#79AC8B)', width: c.evidenceCount > 0 ? '100%' : '0%' }} />
                   </div>
                 </div>
 

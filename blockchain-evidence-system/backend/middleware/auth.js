@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const User = require('../utils/workspaceModel')(require('../models/User'));
 
 const authenticate = async (req, res, next) => {
   try {
@@ -9,9 +9,22 @@ const authenticate = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'chainguard',
+      audience: 'chainguard-api'
+    });
 
-    const user = await User.findById(decoded.userId).select('+password');
+
+    if (process.env.DEMO_MODE === 'true' &&
+        (!req.demoSessionId ||
+         decoded.demoSessionId !== req.demoSessionId)) {
+      return res.status(401).json({
+        error: 'Token does not belong to this workspace'
+      });
+    }
+
+    const user = await User.findById(decoded.userId);
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'User not found or deactivated' });
     }
@@ -40,11 +53,16 @@ const authorize = (...roles) => {
   };
 };
 
-const generateToken = (userId) => {
+const generateToken = (userId, demoSessionId) => {
   return jwt.sign(
-    { userId },
+    { userId, demoSessionId },
     process.env.JWT_SECRET,
-    { expiresIn: '8h' }
+    {
+      expiresIn: '1h',
+      algorithm: 'HS256',
+      issuer: 'chainguard',
+      audience: 'chainguard-api'
+    }
   );
 };
 

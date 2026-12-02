@@ -1,3 +1,4 @@
+import CaseWorkflow from '../components/CaseWorkflow';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -8,9 +9,9 @@ import {
 } from 'lucide-react';
 
 const STATUS_COLORS = {
-  VERIFIED: { color: '#00ff88', label: 'VERIFIED', cls: 'status-verified' },
-  PENDING: { color: '#ffcc00', label: 'PENDING', cls: 'status-pending' },
-  TAMPERED: { color: '#ff3366', label: 'TAMPERED', cls: 'status-tampered' },
+  VERIFIED: { color: '#75B798', label: 'VERIFIED', cls: 'status-verified' },
+  PENDING: { color: '#C7AA6D', label: 'PENDING', cls: 'status-pending' },
+  TAMPERED: { color: '#D58A80', label: 'TAMPERED', cls: 'status-tampered' },
   FAILED: { color: '#ff6b35', label: 'FAILED', cls: 'status-failed' }
 };
 
@@ -25,13 +26,13 @@ const EvidenceCard = ({ ev, onVerify, canVerify }) => {
   };
 
   return (
-    <div className="glass-card p-4 glass-card-hover flex flex-col" style={{ border: hasTx ? '1px solid rgba(0,212,255,0.18)' : undefined }}>
+    <div className="glass-card p-4 glass-card-hover flex flex-col" style={{ border: hasTx ? '1px solid rgba(165,201,175,0.18)' : undefined }}>
 
       {/* top row: name + status */}
       <div className="flex items-start justify-between mb-2 gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
-            <FileText size={13} className="text-blue-400 flex-shrink-0" />
+            <FileText size={13} className="text-emerald-400 flex-shrink-0" />
             <span className="text-sm font-medium text-white truncate">{ev.originalName}</span>
           </div>
           <span className="text-xs text-slate-500 font-mono">{ev.evidenceType} • {(ev.fileSize/1024).toFixed(1)} KB</span>
@@ -42,14 +43,14 @@ const EvidenceCard = ({ ev, onVerify, canVerify }) => {
       {/* ON-CHAIN badge */}
       {hasTx ? (
         <div className="flex items-center gap-1.5 mb-3 px-2 py-1.5 rounded-lg"
-          style={{ background:'rgba(0,212,255,0.07)', border:'1px solid rgba(0,212,255,0.22)' }}>
-          <Cpu size={11} style={{ color:'#00d4ff' }} />
-          <span className="text-xs font-mono text-cyan-400 font-bold">ON-CHAIN ✓</span>
+          style={{ background:'rgba(165,201,175,0.07)', border:'1px solid rgba(165,201,175,0.22)' }}>
+          <Cpu size={11} style={{ color:'#A5C9AF' }} />
+          <span className="text-xs font-mono text-emerald-400 font-bold">ON-CHAIN ✓</span>
           <span className="text-xs font-mono text-slate-600 ml-auto">Block #{ev.blockchainBlock || '?'}</span>
         </div>
       ) : (
         <div className="flex items-center gap-1.5 mb-3 px-2 py-1.5 rounded-lg"
-          style={{ background:'rgba(255,204,0,0.05)', border:'1px solid rgba(255,204,0,0.15)' }}>
+          style={{ background:'rgba(199,170,109,0.05)', border:'1px solid rgba(199,170,109,0.15)' }}>
           <span className="text-xs font-mono text-yellow-600">⏳ Blockchain TX pending</span>
         </div>
       )}
@@ -57,9 +58,9 @@ const EvidenceCard = ({ ev, onVerify, canVerify }) => {
       {/* hashes */}
       <div className="space-y-1.5 mb-3 flex-1">
         {[
-          { label:'SHA-256', value: ev.fileHash, color:'#ffcc00' },
-          { label:'IPFS CID', value: ev.ipfsCID, color:'#1e90ff' },
-          ...(hasTx ? [{ label:'TX HASH', value: ev.blockchainTx, color:'#00d4ff' }] : []),
+          { label:'SHA-256', value: ev.fileHash, color:'#C7AA6D' },
+          { label:'IPFS CID', value: ev.ipfsCID, color:'#79AC8B' },
+          ...(hasTx ? [{ label:'TX HASH', value: ev.blockchainTx, color:'#A5C9AF' }] : []),
         ].map(({ label, value, color }) => (
           <div key={label}>
             <p className="text-xs font-mono mb-0.5" style={{ color }}>{label}</p>
@@ -86,8 +87,30 @@ const EvidenceCard = ({ ev, onVerify, canVerify }) => {
           </button>
         )}
         {ev.ipfsUrl && (
-          <a href={ev.ipfsUrl} target="_blank" rel="noreferrer"
-            className="text-xs px-3 py-1.5 rounded text-slate-400 hover:text-blue-400 border border-white/10 hover:border-blue-400/30 transition-all flex items-center gap-1">
+          <a href="#" onClick={async (event) => {
+      event.preventDefault();
+      try {
+        const response = await axios.get(
+          `/evidence/${ev._id}/download`,
+          { responseType: 'blob' }
+        );
+        const url = URL.createObjectURL(
+          new Blob([response.data], {
+            type: 'application/octet-stream'
+          })
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ev.originalName || 'evidence.bin';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        alert('Secure download unavailable. Evidence integrity or access could not be confirmed.');
+      }
+    }}
+            className="text-xs px-3 py-1.5 rounded text-slate-400 hover:text-emerald-400 border border-white/10 hover:border-emerald-400/30 transition-all flex items-center gap-1">
             IPFS <ExternalLink size={10} />
           </a>
         )}
@@ -139,8 +162,8 @@ export default function CaseDetails() {
 
   if (!caseDoc) return null;
 
-  const STATUS_C = { OPEN: '#1e90ff', UNDER_INVESTIGATION: '#ffcc00', CLOSED: '#00ff88', ARCHIVED: '#64748b' };
-  const PRIORITY_C = { CRITICAL: '#ff3366', HIGH: '#ff6b35', MEDIUM: '#ffcc00', LOW: '#00ff88' };
+  const STATUS_C = { OPEN: '#79AC8B', UNDER_INVESTIGATION: '#C7AA6D', CLOSED: '#75B798', ARCHIVED: '#91A99B' };
+  const PRIORITY_C = { CRITICAL: '#D58A80', HIGH: '#ff6b35', MEDIUM: '#C7AA6D', LOW: '#75B798' };
 
   const verifiedCount = evidence.filter(e => e.verificationStatus === 'VERIFIED').length;
   const tamperedCount = evidence.filter(e => e.verificationStatus === 'TAMPERED').length;
@@ -152,6 +175,7 @@ export default function CaseDetails() {
         <ArrowLeft size={16} />
         Back to Cases
       </Link>
+      <CaseWorkflow caseId={id} />
 
       {/* Case header */}
       <div className="glass-card p-6" style={{ borderLeft: `4px solid ${PRIORITY_C[caseDoc.priority]}` }}>
@@ -215,11 +239,11 @@ export default function CaseDetails() {
           <div className="text-xs text-slate-500 font-mono mt-1">TOTAL EVIDENCE</div>
         </div>
         <div className="glass-card p-4 text-center">
-          <div className="text-2xl font-display font-bold" style={{ color: '#00ff88' }}>{verifiedCount}</div>
+          <div className="text-2xl font-display font-bold" style={{ color: '#75B798' }}>{verifiedCount}</div>
           <div className="text-xs text-slate-500 font-mono mt-1">VERIFIED</div>
         </div>
         <div className="glass-card p-4 text-center">
-          <div className="text-2xl font-display font-bold" style={{ color: '#ff3366' }}>{tamperedCount}</div>
+          <div className="text-2xl font-display font-bold" style={{ color: '#D58A80' }}>{tamperedCount}</div>
           <div className="text-xs text-slate-500 font-mono mt-1">TAMPERED</div>
         </div>
       </div>
@@ -227,7 +251,7 @@ export default function CaseDetails() {
       {/* Tampered alert */}
       {tamperedCount > 0 && (
         <div className="flex items-center gap-3 p-4 rounded-xl text-red-400"
-          style={{ background: 'rgba(255,51,102,0.08)', border: '1px solid rgba(255,51,102,0.3)' }}>
+          style={{ background: 'rgba(213,138,128,0.08)', border: '1px solid rgba(213,138,128,0.3)' }}>
           <AlertTriangle size={20} className="flex-shrink-0" />
           <div>
             <div className="font-bold font-display">Tampered Evidence Detected!</div>

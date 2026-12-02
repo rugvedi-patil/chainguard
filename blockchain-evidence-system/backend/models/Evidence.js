@@ -33,6 +33,11 @@ const evidenceSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  encryptionVersion: {
+    type: String,
+    enum: ['LEGACY', 'CGV2'],
+    default: 'LEGACY'
+  },
   ipfsCID: {
     type: String,
     required: true

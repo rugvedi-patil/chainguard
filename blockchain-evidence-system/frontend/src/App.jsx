@@ -20,7 +20,7 @@ const ProtectedRoute = ({ children, roles }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen" style={{ background: '#080c14' }}>
+      <div className="flex items-center justify-center min-h-screen" style={{ background: '#050F0B' }}>
         <div className="text-center">
           <div className="spinner mx-auto mb-4" style={{ width: 40, height: 40 }} />
           <p className="text-slate-400 font-mono text-sm">Authenticating...</p>
@@ -39,7 +39,7 @@ const AppRoutes = () => {
   const { user, loading } = useAuth();
 
   if (loading) return (
-    <div className="flex items-center justify-center min-h-screen" style={{ background: '#080c14' }}>
+    <div className="flex items-center justify-center min-h-screen" style={{ background: '#050F0B' }}>
       <div className="spinner" style={{ width: 40, height: 40, borderWidth: 3 }} />
     </div>
   );

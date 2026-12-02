@@ -1,7 +1,7 @@
 const express  = require('express');
 const router   = express.Router();
 const crypto   = require('crypto'); // Node built-in
-const User     = require('../models/User');
+const User     = require('../utils/workspaceModel')(require('../models/User'));
 const { generateToken, authenticate } = require('../middleware/auth');
 const { createAuditLog } = require('../utils/auditLogger');
 
@@ -10,10 +10,8 @@ function getEthers() {
   try { return require('ethers').ethers; } catch (e) { return null; }
 }
 
-// ─────────────────────────────────────────────────────────────────
 // POST /api/auth/register
 // Anyone can register. Account starts INACTIVE — admin must approve.
-// ─────────────────────────────────────────────────────────────────
 router.post('/register', async (req, res) => {
   try {
     const { name, email, password, walletAddress, department, badgeNumber, role } = req.body;
@@ -22,8 +20,10 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'Name, email and password are required' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    if (typeof password !== 'string' ||
+        password.length < 12 ||
+        Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ error: 'Password must contain at least 12 characters and at most 72 UTF-8 bytes' });
     }
 
     const existingEmail = await User.findOne({ email: email.toLowerCase() });
@@ -88,14 +88,19 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────
 // POST /api/auth/login  (Email + Password)
-// ─────────────────────────────────────────────────────────────────
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email.trim() ||
+      !password ||
+      email.length > 254 ||
+      Buffer.byteLength(password, 'utf8') > 72
+    ) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
@@ -121,7 +126,7 @@ router.post('/login', async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, req.demoSessionId);
 
     await createAuditLog({
       action:           'USER_LOGIN',
@@ -138,79 +143,121 @@ router.post('/login', async (req, res) => {
     res.json({ token, user });
   } catch (err) {
     console.error('Login error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Authentication unavailable' });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────
 // POST /api/auth/wallet-login  (MetaMask)
-// ─────────────────────────────────────────────────────────────────
-router.post('/wallet-login', async (req, res) => {
+
+const WalletChallenge = require('../utils/workspaceModel')(require('../models/WalletChallenge'));
+const {
+  normalizeAddress,
+  createChallenge,
+  verifyChallenge
+} = require('../utils/walletAuth');
+
+const walletLimiter = require('express-rate-limit')({
+  windowMs: 5 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+router.post('/wallet-challenge', walletLimiter, async (req, res) => {
   try {
-    const { walletAddress, signature, message } = req.body;
+    const challenge = createChallenge(
+      req.body.walletAddress,
+      process.env.FRONTEND_URL || 'http://localhost:5173'
+    );
 
-    if (!walletAddress || !signature || !message) {
-      return res.status(400).json({ error: 'walletAddress, signature and message are required' });
-    }
+    await WalletChallenge.create(challenge);
 
-    // Verify the MetaMask signature if ethers is available
-    const ethers = getEthers();
-    if (ethers) {
-      try {
-        const recovered = ethers.verifyMessage(message, signature);
-        if (recovered.toLowerCase() !== walletAddress.toLowerCase()) {
-          return res.status(401).json({ error: 'Signature verification failed — wallet mismatch' });
-        }
-      } catch (e) {
-        return res.status(400).json({ error: 'Invalid signature' });
-      }
-    } else {
-      console.warn('⚠️  ethers not installed — skipping signature verification');
-    }
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      nonce: challenge.nonce,
+      message: challenge.message,
+      expiresAt: challenge.expiresAt
+    });
+  } catch {
+    res.status(400).json({
+      error: 'Unable to create wallet challenge'
+    });
+  }
+});
 
-    const user = await User.findOne({ walletAddress: walletAddress.toLowerCase() });
+router.post('/wallet-login', walletLimiter, async (req, res) => {
+  try {
+    const { walletAddress, signature, nonce } = req.body;
+    const address = normalizeAddress(walletAddress);
 
-    if (!user) {
-      return res.status(404).json({
-        error: 'No account linked to this wallet. Please register first — an admin will activate your account.'
+    if (typeof nonce !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(nonce) ||
+        typeof signature !== 'string') {
+      return res.status(400).json({
+        error: 'Invalid authentication request'
       });
     }
 
-    if (!user.isActive) {
+    const challenge = await WalletChallenge.findOne({
+      walletAddress: address,
+      nonce,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!verifyChallenge(challenge, signature, address)) {
+      return res.status(401).json({
+        error: 'Invalid or expired wallet challenge'
+      });
+    }
+
+    const consumed = await WalletChallenge.findOneAndDelete({
+      _id: challenge._id,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!consumed) {
+      return res.status(401).json({
+        error: 'Wallet challenge already used or expired'
+      });
+    }
+
+    const user = await User.findOne({
+      walletAddress: address
+    });
+
+    if (!user || !user.isActive) {
       return res.status(403).json({
-        error: 'Your account is pending admin approval. Please contact your administrator.',
-        pendingApproval: true
+        error: 'Wallet account unavailable or awaiting approval'
       });
     }
 
     user.lastLogin = new Date();
     await user.save();
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, req.demoSessionId);
 
     await createAuditLog({
-      action:           'WALLET_LOGIN',
-      performedBy:      user._id,
+      action: 'WALLET_LOGIN',
+      performedBy: user._id,
       performedByEmail: user.email,
-      performedByRole:  user.role,
-      walletAddress:    walletAddress.toLowerCase(),
-      targetResource:   'USER',
-      targetId:         user._id,
-      details:          { loginMethod: 'wallet', walletAddress },
-      ipAddress:        req.ip,
-      severity:         'MEDIUM'
+      performedByRole: user.role,
+      walletAddress: address,
+      targetResource: 'USER',
+      targetId: user._id,
+      ipAddress: req.ip,
+      severity: 'MEDIUM'
     });
 
+    res.set('Cache-Control', 'no-store');
     res.json({ token, user });
-  } catch (err) {
-    console.error('Wallet login error:', err.message);
-    res.status(500).json({ error: err.message });
+
+  } catch {
+    res.status(400).json({
+      error: 'Wallet authentication failed'
+    });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────
-// GET /api/auth/me  — get current logged-in user
-// ─────────────────────────────────────────────────────────────────
 router.get('/me', authenticate, async (req, res) => {
   res.json({ user: req.user });
 });

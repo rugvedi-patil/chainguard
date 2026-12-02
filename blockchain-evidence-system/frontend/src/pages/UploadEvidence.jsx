@@ -16,19 +16,19 @@ const CopyBtn = ({ value }) => {
   const [copied, setCopied] = useState(false);
   return (
     <button onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-      className="ml-2 text-slate-600 hover:text-blue-400 transition-colors flex-shrink-0" title="Copy">
+      className="ml-2 text-slate-600 hover:text-emerald-400 transition-colors flex-shrink-0" title="Copy">
       {copied ? <CheckCircle size={11} className="text-green-400" /> : <Copy size={11} />}
     </button>
   );
 };
 
-const HashRow = ({ label, value, color = '#00d4ff' }) => (
+const HashRow = ({ label, value, color = '#A5C9AF' }) => (
   <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.35)', border: `1px solid ${color}20` }}>
     <div className="flex items-center justify-between mb-1.5">
       <span className="text-xs font-mono uppercase tracking-widest" style={{ color }}>{label}</span>
       {value && <CopyBtn value={value} />}
     </div>
-    <div className="text-xs font-mono break-all" style={{ color: value ? '#cbd5e1' : '#475569' }}>
+    <div className="text-xs font-mono break-all" style={{ color: value ? '#C5D5CA' : '#82998A' }}>
       {value || '—'}
     </div>
   </div>
@@ -36,10 +36,10 @@ const HashRow = ({ label, value, color = '#00d4ff' }) => (
 
 // Step definitions
 const STEPS = [
-  { id: 1, label: 'Hashing File',          icon: Hash,     desc: 'Computing SHA-256 fingerprint...', color: '#ffcc00' },
-  { id: 2, label: 'Uploading to IPFS',     icon: Globe,    desc: 'Pinning to IPFS via Pinata...', color: '#1e90ff' },
-  { id: 3, label: 'Writing to Blockchain', icon: Cpu,      desc: 'Calling storeEvidenceHash()...', color: '#00d4ff' },
-  { id: 4, label: 'Saving to Database',    icon: Database, desc: 'Recording to MongoDB...', color: '#00ff88' },
+  { id: 1, label: 'Hashing File',          icon: Hash,     desc: 'Computing SHA-256 fingerprint...', color: '#C7AA6D' },
+  { id: 2, label: 'Uploading to IPFS',     icon: Globe,    desc: 'Pinning to IPFS via Pinata...', color: '#79AC8B' },
+  { id: 3, label: 'Writing to Blockchain', icon: Cpu,      desc: 'Calling storeEvidenceHash()...', color: '#A5C9AF' },
+  { id: 4, label: 'Saving to Database',    icon: Database, desc: 'Recording to MongoDB...', color: '#75B798' },
 ];
 
 export default function UploadEvidence() {
@@ -134,14 +134,14 @@ export default function UploadEvidence() {
     }
   };
 
-  // ── Processing Screen ──────────────────────────────────────────
+  // Processing Screen
   if (status === 'uploading') return (
     <div className="max-w-xl mx-auto">
       <div className="glass-card p-8">
         <div className="text-center mb-8">
           <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center"
-            style={{ background: 'rgba(0,212,255,0.08)', border: '2px solid rgba(0,212,255,0.35)' }}>
-            <Loader size={26} style={{ color: '#00d4ff' }} className="animate-spin" />
+            style={{ background: 'rgba(165,201,175,0.08)', border: '2px solid rgba(165,201,175,0.35)' }}>
+            <Loader size={26} style={{ color: '#A5C9AF' }} className="animate-spin" />
           </div>
           <h2 className="text-lg font-display font-bold text-white">Securing Evidence</h2>
           <p className="text-slate-600 text-xs font-mono mt-1">DO NOT close this window</p>
@@ -160,12 +160,12 @@ export default function UploadEvidence() {
             return (
               <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl transition-all"
                 style={{
-                  background: active ? `${s.color}0a` : done ? 'rgba(0,255,136,0.04)' : 'rgba(255,255,255,0.02)',
-                  border: `1px solid ${active ? s.color + '40' : done ? 'rgba(0,255,136,0.25)' : 'rgba(255,255,255,0.05)'}`,
+                  background: active ? `${s.color}0a` : done ? 'rgba(117,183,152,0.04)' : 'rgba(255,255,255,0.02)',
+                  border: `1px solid ${active ? s.color + '40' : done ? 'rgba(117,183,152,0.25)' : 'rgba(255,255,255,0.05)'}`,
                   opacity: (!done && !active && currentStep < s.id) ? 0.4 : 1
                 }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                  style={{ background: done ? 'rgba(0,255,136,0.12)' : active ? `${s.color}15` : 'transparent' }}>
+                  style={{ background: done ? 'rgba(117,183,152,0.12)' : active ? `${s.color}15` : 'transparent' }}>
                   {done
                     ? <CheckCircle size={16} className="text-green-400" />
                     : active
@@ -174,7 +174,7 @@ export default function UploadEvidence() {
                 </div>
                 <div className="flex-1">
                   <div className="text-sm font-medium"
-                    style={{ color: done ? '#4ade80' : active ? s.color : '#64748b' }}>
+                    style={{ color: done ? '#79AC8B' : active ? s.color : '#91A99B' }}>
                     {s.label}
                   </div>
                   {active && <div className="text-xs text-slate-600 font-mono mt-0.5">{s.desc}</div>}
@@ -187,24 +187,24 @@ export default function UploadEvidence() {
 
         {/* live hash */}
         {fileHash && (
-          <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,204,0,0.2)' }}>
+          <div className="p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(199,170,109,0.2)' }}>
             <div className="text-xs font-mono text-yellow-400 mb-1.5">SHA-256 HASH GENERATED</div>
             <div className="text-xs font-mono text-slate-400 break-all">{fileHash}</div>
           </div>
         )}
 
         {currentStep >= 2 && (
-          <div className="mt-2 p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(0,212,255,0.2)' }}>
-            <div className="text-xs font-mono text-cyan-400 mb-1">⛓ ETHEREUM TRANSACTION PENDING</div>
+          <div className="mt-2 p-3 rounded-lg" style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(165,201,175,0.2)' }}>
+            <div className="text-xs font-mono text-emerald-400 mb-1">⛓ ETHEREUM TRANSACTION PENDING</div>
             <div className="text-xs text-slate-600 font-mono">contract.storeEvidenceHash(id, hash, cid, caseId)</div>
-            <div className="text-xs text-slate-700 font-mono mt-0.5">Network: Hardhat Local  •  Chain ID: 31337</div>
+            <div className="text-xs text-slate-700 font-mono mt-0.5">Network: Ethereum Sepolia  •  Chain ID: 11155111</div>
           </div>
         )}
       </div>
     </div>
   );
 
-  // ── Success Screen ─────────────────────────────────────────────
+  // Success Screen
   if (status === 'done' && result) {
     const ev = result.evidence;
     const hasTx = !!ev?.blockchainTx;
@@ -213,9 +213,9 @@ export default function UploadEvidence() {
 
         {/* success banner */}
         <div className="glass-card p-6 text-center"
-          style={{ background: 'linear-gradient(135deg,rgba(0,255,136,0.05),rgba(0,212,255,0.03))', border: '1px solid rgba(0,255,136,0.28)' }}>
+          style={{ background: 'linear-gradient(135deg,rgba(117,183,152,0.05),rgba(165,201,175,0.03))', border: '1px solid rgba(117,183,152,0.28)' }}>
           <div className="w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center"
-            style={{ background: 'rgba(0,255,136,0.1)', border: '2px solid rgba(0,255,136,0.35)' }}>
+            style={{ background: 'rgba(117,183,152,0.1)', border: '2px solid rgba(117,183,152,0.35)' }}>
             <CheckCircle size={28} className="text-green-400" />
           </div>
           <h2 className="text-xl font-display font-bold text-white mb-1">Evidence Secured!</h2>
@@ -224,25 +224,25 @@ export default function UploadEvidence() {
 
         {/* blockchain tx */}
         {hasTx && (
-          <div className="glass-card p-5" style={{ border: '1px solid rgba(0,212,255,0.25)' }}>
+          <div className="glass-card p-5" style={{ border: '1px solid rgba(165,201,175,0.25)' }}>
             <div className="flex items-center gap-2 mb-4">
-              <Cpu size={15} className="text-cyan-400" />
+              <Cpu size={15} className="text-emerald-400" />
               <span className="font-display font-bold text-white text-sm">⛓ Blockchain Confirmation</span>
               <span className="ml-auto text-xs px-2 py-0.5 rounded font-mono"
-                style={{ background: 'rgba(0,255,136,0.1)', color: '#00ff88', border: '1px solid rgba(0,255,136,0.25)' }}>
+                style={{ background: 'rgba(117,183,152,0.1)', color: '#75B798', border: '1px solid rgba(117,183,152,0.25)' }}>
                 ON-CHAIN ✓
               </span>
             </div>
             <div className="space-y-2">
-              <HashRow label="Transaction Hash" value={ev?.blockchainTx} color="#00d4ff" />
+              <HashRow label="Transaction Hash" value={ev?.blockchainTx} color="#A5C9AF" />
               <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(0,212,255,0.12)' }}>
+                <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(165,201,175,0.12)' }}>
                   <span className="text-slate-600">Block: </span>
-                  <span className="text-cyan-400">#{ev?.blockchainBlock || '—'}</span>
+                  <span className="text-emerald-400">#{ev?.blockchainBlock || '—'}</span>
                 </div>
-                <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(0,212,255,0.12)' }}>
+                <div className="p-2 rounded" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(165,201,175,0.12)' }}>
                   <span className="text-slate-600">Network: </span>
-                  <span className="text-cyan-400">Hardhat (31337)</span>
+                  <span className="text-emerald-400">Ethereum Sepolia (11155111)</span>
                 </div>
               </div>
             </div>
@@ -250,36 +250,58 @@ export default function UploadEvidence() {
         )}
 
         {/* IPFS */}
-        <div className="glass-card p-5" style={{ border: '1px solid rgba(30,144,255,0.18)' }}>
+        <div className="glass-card p-5" style={{ border: '1px solid rgba(121,172,139,0.18)' }}>
           <div className="flex items-center gap-2 mb-4">
-            <Globe size={15} className="text-blue-400" />
+            <Globe size={15} className="text-emerald-400" />
             <span className="font-display font-bold text-white text-sm">🌐 IPFS Decentralized Storage</span>
           </div>
-          <HashRow label="IPFS Content ID (CID)" value={ev?.ipfsCID} color="#1e90ff" />
+          <HashRow label="IPFS Content ID (CID)" value={ev?.ipfsCID} color="#79AC8B" />
           {ev?.ipfsUrl && (
-            <a href={ev.ipfsUrl} target="_blank" rel="noreferrer"
-              className="mt-3 flex items-center gap-2 text-xs font-mono text-blue-400 hover:text-blue-300 transition-colors p-2 rounded"
-              style={{ background: 'rgba(30,144,255,0.05)', border: '1px solid rgba(30,144,255,0.12)' }}>
-              <ExternalLink size={11} /> View File on IPFS Gateway →
+            <a href="#" onClick={async (event) => {
+      event.preventDefault();
+      try {
+        const response = await axios.get(
+          `/evidence/${ev._id}/download`,
+          { responseType: 'blob' }
+        );
+        const url = URL.createObjectURL(
+          new Blob([response.data], {
+            type: 'application/octet-stream'
+          })
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ev.originalName || 'evidence.bin';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        alert('Secure download unavailable. Evidence integrity or access could not be confirmed.');
+      }
+    }}
+              className="mt-3 flex items-center gap-2 text-xs font-mono text-emerald-400 hover:text-emerald-300 transition-colors p-2 rounded"
+              style={{ background: 'rgba(121,172,139,0.05)', border: '1px solid rgba(121,172,139,0.12)' }}>
+              <ExternalLink size={11} /> Download Evidence
             </a>
           )}
           <p className="text-xs text-slate-700 font-mono mt-2 p-2">
-            ✓ File pinned via Pinata  •  Content-addressed  •  Permanently available
+            Encrypted storage via Pinata | Content-addressed retrieval
           </p>
         </div>
 
         {/* crypto proof */}
-        <div className="glass-card p-5" style={{ border: '1px solid rgba(255,204,0,0.18)' }}>
+        <div className="glass-card p-5" style={{ border: '1px solid rgba(199,170,109,0.18)' }}>
           <div className="flex items-center gap-2 mb-4">
             <Hash size={15} className="text-yellow-400" />
             <span className="font-display font-bold text-white text-sm">🔐 Cryptographic Proof</span>
           </div>
           <div className="space-y-2">
-            <HashRow label="SHA-256 File Hash" value={ev?.fileHash} color="#ffcc00" />
+            <HashRow label="SHA-256 File Hash" value={ev?.fileHash} color="#C7AA6D" />
             <HashRow label="Evidence ID" value={ev?.evidenceId} color="#ff8c00" />
           </div>
           <div className="mt-3 p-3 rounded-lg text-xs font-mono"
-            style={{ background: 'rgba(255,204,0,0.03)', border: '1px solid rgba(255,204,0,0.1)' }}>
+            style={{ background: 'rgba(199,170,109,0.03)', border: '1px solid rgba(199,170,109,0.1)' }}>
             <div className="text-yellow-500 mb-1">How tamper detection works:</div>
             <div className="text-slate-600 space-y-0.5 leading-relaxed">
               <div>→ Hash stored in MongoDB AND on blockchain (immutable)</div>
@@ -301,7 +323,7 @@ export default function UploadEvidence() {
     );
   }
 
-  // ── Upload Form ────────────────────────────────────────────────
+  // Upload Form
   return (
     <div className="max-w-xl mx-auto space-y-5 animate-fadeIn">
       <Link to={`/cases/${caseId}`} className="inline-flex items-center gap-2 text-slate-500 hover:text-white text-sm">
@@ -309,14 +331,14 @@ export default function UploadEvidence() {
       </Link>
       <div>
         <h1 className="text-2xl font-display font-bold text-white flex items-center gap-2">
-          <Upload size={22} className="text-blue-400" /> Upload Evidence
+          <Upload size={22} className="text-emerald-400" /> Upload Evidence
         </h1>
         <p className="text-slate-500 text-sm mt-1 font-mono">Hash → IPFS → Blockchain → MongoDB</p>
       </div>
 
       {error && (
         <div className="p-4 rounded-lg flex items-start gap-3 text-red-400"
-          style={{ background: 'rgba(255,51,102,0.07)', border: '1px solid rgba(255,51,102,0.25)' }}>
+          style={{ background: 'rgba(213,138,128,0.07)', border: '1px solid rgba(213,138,128,0.25)' }}>
           <AlertCircle size={17} className="flex-shrink-0 mt-0.5" />{error}
         </div>
       )}
@@ -325,13 +347,13 @@ export default function UploadEvidence() {
         {/* drop zone */}
         <div onDragOver={e => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)} onDrop={onDrop}
-          className={`rounded-xl border-2 border-dashed p-10 text-center transition-all cursor-pointer ${dragging ? 'border-blue-400 bg-blue-400/5' : 'border-slate-700 hover:border-slate-600'}`}
+          className={`rounded-xl border-2 border-dashed p-10 text-center transition-all cursor-pointer ${dragging ? 'border-emerald-400 bg-emerald-400/5' : 'border-slate-700 hover:border-slate-600'}`}
           onClick={() => document.getElementById('fileInput').click()}>
           <input id="fileInput" type="file" className="hidden" onChange={e => handleFile(e.target.files[0])} />
           {file ? (
             <div>
               <div className="flex items-center justify-center gap-2 mb-2">
-                <FileText size={22} className="text-blue-400" />
+                <FileText size={22} className="text-emerald-400" />
                 <span className="text-white font-medium text-sm">{file.name}</span>
                 <button type="button" onClick={e => { e.stopPropagation(); setFile(null); setFileHash(''); }} className="text-slate-500 hover:text-red-400"><X size={15} /></button>
               </div>
@@ -348,7 +370,7 @@ export default function UploadEvidence() {
 
         {/* live hash preview */}
         {fileHash && (
-          <div className="p-4 rounded-xl" style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,204,0,0.22)' }}>
+          <div className="p-4 rounded-xl" style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(199,170,109,0.22)' }}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <Hash size={13} className="text-yellow-400" />
@@ -378,16 +400,16 @@ export default function UploadEvidence() {
         </div>
 
         {/* pipeline visual */}
-        <div className="p-4 rounded-xl" style={{ background: 'rgba(0,212,255,0.03)', border: '1px solid rgba(0,212,255,0.12)' }}>
-          <div className="flex items-center gap-2 text-xs font-mono text-cyan-500 mb-3">
+        <div className="p-4 rounded-xl" style={{ background: 'rgba(165,201,175,0.03)', border: '1px solid rgba(165,201,175,0.12)' }}>
+          <div className="flex items-center gap-2 text-xs font-mono text-emerald-500 mb-3">
             <Lock size={11} /> EVIDENCE SECURITY PIPELINE
           </div>
           <div className="flex flex-wrap items-center gap-1 text-xs">
             {[
-              { icon: Hash, label: 'SHA-256', color: '#ffcc00' }, { arrow: true },
-              { icon: Globe, label: 'IPFS/Pinata', color: '#1e90ff' }, { arrow: true },
-              { icon: Cpu, label: 'Ethereum', color: '#00d4ff' }, { arrow: true },
-              { icon: Database, label: 'MongoDB', color: '#00ff88' },
+              { icon: Hash, label: 'SHA-256', color: '#C7AA6D' }, { arrow: true },
+              { icon: Globe, label: 'IPFS/Pinata', color: '#79AC8B' }, { arrow: true },
+              { icon: Cpu, label: 'Ethereum', color: '#A5C9AF' }, { arrow: true },
+              { icon: Database, label: 'MongoDB', color: '#75B798' },
             ].map((item, i) => item.arrow ? (
               <span key={i} className="text-slate-700 font-mono">→</span>
             ) : (

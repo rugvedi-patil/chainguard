@@ -139,6 +139,7 @@ contract EvidenceStorage {
      */
     function verifyEvidence(string calldata evidenceId, string calldata currentHash)
         external
+        onlyAuthorized
         returns (bool isValid)
     {
         require(evidenceRecords[evidenceId].exists, "Evidence record not found");
@@ -170,6 +171,16 @@ contract EvidenceStorage {
      */
     function transferOwnership(address newOwner) external onlyOwner {
         require(newOwner != address(0), "New owner cannot be zero address");
+
+        address previousOwner = owner;
+
+        authorizedUploaders[previousOwner] = false;
+        emit UploaderAuthorized(previousOwner, false);
+
         owner = newOwner;
+
+        authorizedUploaders[newOwner] = true;
+        emit UploaderAuthorized(newOwner, true);
+
     }
 }

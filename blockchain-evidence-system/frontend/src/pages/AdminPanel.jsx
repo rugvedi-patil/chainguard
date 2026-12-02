@@ -30,9 +30,9 @@ const CreateUserModal = ({ onClose, onCreated }) => {
     <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
       <div className="glass-card w-full max-w-md p-6 animate-slideUp">
         <h2 className="font-display font-bold text-xl text-white mb-5 flex items-center gap-2">
-          <Plus size={20} className="text-blue-400" /> Create User Account
+          <Plus size={20} className="text-emerald-400" /> Create User Account
         </h2>
-        {error && <div className="mb-4 p-3 rounded-lg text-sm text-red-400" style={{ background: 'rgba(255,51,102,0.1)', border: '1px solid rgba(255,51,102,0.3)' }}>{error}</div>}
+        {error && <div className="mb-4 p-3 rounded-lg text-sm text-red-400" style={{ background: 'rgba(213,138,128,0.1)', border: '1px solid rgba(213,138,128,0.3)' }}>{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -141,7 +141,7 @@ export default function AdminPanel() {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold text-white flex items-center gap-2">
-            <Settings size={24} className="text-blue-400" /> Admin Panel
+            <Settings size={24} className="text-emerald-400" /> Admin Panel
           </h1>
           <p className="text-slate-500 text-sm mt-1">User management and role assignment</p>
         </div>
@@ -157,7 +157,7 @@ export default function AdminPanel() {
 
       {message && (
         <div className="flex items-center gap-2 p-3 rounded-lg text-sm text-green-400"
-          style={{ background: 'rgba(0,255,136,0.08)', border: '1px solid rgba(0,255,136,0.25)' }}>
+          style={{ background: 'rgba(117,183,152,0.08)', border: '1px solid rgba(117,183,152,0.25)' }}>
           <CheckCircle size={15} /> {message}
         </div>
       )}
@@ -169,7 +169,7 @@ export default function AdminPanel() {
           return (
             <button key={role} onClick={() => setRoleFilter(roleFilter === role ? '' : role)}
               className={`glass-card p-4 text-center transition-all ${roleFilter === role ? 'glow-blue' : ''}`}
-              style={roleFilter === role ? { border: '1px solid rgba(30,144,255,0.4)' } : {}}>
+              style={roleFilter === role ? { border: '1px solid rgba(121,172,139,0.4)' } : {}}>
               <div className="text-xl font-display font-bold text-white">{count}</div>
               <span className={`text-xs px-2 py-0.5 rounded font-mono mt-1 inline-block ${ROLE_COLOR[role]}`}>{role}</span>
             </button>
@@ -216,7 +216,7 @@ export default function AdminPanel() {
                     </td>
                     <td className="text-xs font-mono text-slate-500">{user.badgeNumber || '—'}</td>
                     <td className="text-xs text-slate-500">{user.department || '—'}</td>
-                    <td className="text-xs font-mono text-cyan-400">
+                    <td className="text-xs font-mono text-emerald-400">
                       {user.walletAddress ? `${user.walletAddress.slice(0, 8)}...` : '—'}
                     </td>
                     <td>
@@ -226,7 +226,7 @@ export default function AdminPanel() {
                         disabled={actionLoading[user._id + '_role']}
                         className={`text-xs font-mono px-2 py-1 rounded cursor-pointer ${ROLE_COLOR[user.role]}`}
                         style={{ background: 'transparent', border: 'none', outline: 'none' }}>
-                        {ROLES.map(r => <option key={r} value={r} style={{ background: '#0d1520', color: '#e2e8f0' }}>{r}</option>)}
+                        {ROLES.map(r => <option key={r} value={r} style={{ background: '#091B13', color: '#DCE8DF' }}>{r}</option>)}
                       </select>
                     </td>
                     <td>

@@ -1,20 +1,54 @@
+import { ChevronDown, ChevronRight, Upload, Eye, ShieldCheck, FolderPlus, Edit, FolderOpen, LogIn, UserPlus, Settings, UserX, FileSearch, Activity, Flag, ClipboardList, Search, Filter, Shield, RefreshCw, Link as LinkIcon } from 'lucide-react';
+
+
+import FlagIncident from '../components/FlagIncident';
+import IncidentRegister from '../components/IncidentRegister';
+import { useAuth } from '../context/AuthContext';
+
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { ClipboardList, Search, Filter, Shield, RefreshCw, Link as LinkIcon } from 'lucide-react';
 
-const SEVERITY_COLOR = { LOW: '#64748b', MEDIUM: '#1e90ff', HIGH: '#ffcc00', CRITICAL: '#ff3366' };
+
+const SEVERITY_COLOR = { LOW: '#91A99B', MEDIUM: '#79AC8B', HIGH: '#C7AA6D', CRITICAL: '#D58A80' };
 const ACTION_ICONS = {
-  EVIDENCE_UPLOAD: '📤', EVIDENCE_VERIFY: '🔍', EVIDENCE_ACCESS: '👁',
-  CASE_CREATE: '📁', CASE_UPDATE: '✏️', CASE_VIEW: '📋',
-  USER_LOGIN: '🔐', WALLET_LOGIN: '🦊', USER_REGISTER: '👤',
-  ROLE_ASSIGN: '🛡', BLOCKCHAIN_STORE: '⛓', BLOCKCHAIN_VERIFY: '✅',
-  ADMIN_ACTION: '⚙️', USER_DEACTIVATE: '🚫', INTEGRITY_CHECK: '🔎'
+  EVIDENCE_UPLOAD: Upload,
+  EVIDENCE_VERIFY: ShieldCheck,
+  EVIDENCE_ACCESS: Eye,
+  EVIDENCE_EXAMINATION: FileSearch,
+  CASE_CREATE: FolderPlus,
+  CASE_UPDATE: Edit,
+  CASE_VIEW: FolderOpen,
+  USER_LOGIN: LogIn,
+  USER_REGISTER: UserPlus,
+  ROLE_ASSIGN: ShieldCheck,
+  BLOCKCHAIN_STORE: LinkIcon,
+  BLOCKCHAIN_VERIFY: ShieldCheck,
+  ADMIN_ACTION: Settings,
+  USER_DEACTIVATE: UserX,
+  INTEGRITY_CHECK: FileSearch,
+  INCIDENT_REPORTED: Flag,
+  INCIDENT_UPDATED: Edit
 };
 
 export default function AuditLogs() {
+  const { user } = useAuth();
+  const [cases, setCases] = useState([]);
+  const [caseFilter, setCaseFilter] = useState('');
+  const [expandedCase, setExpandedCase] = useState(null);
+  const [caseError, setCaseError] = useState('');
+
+  useEffect(() => {
+    axios.get('/cases?limit=100')
+      .then(({ data }) => {
+        setCases(Array.isArray(data) ? data : data.cases || []);
+      })
+      .catch(() => setCaseError('Unable to load case filters'));
+  }, []);
+
   const [logs, setLogs] = useState([]);
   const [blockchainEvents, setBlockchainEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState('logs'); // 'logs' | 'blockchain'
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState('');
@@ -23,8 +57,10 @@ export default function AuditLogs() {
 
   const loadData = async () => {
     setLoading(true);
+    setError('');
     try {
       const params = {};
+      if (caseFilter) params.caseId = caseFilter;
       if (severityFilter) params.severity = severityFilter;
       if (actionFilter) params.action = actionFilter;
 
@@ -40,13 +76,15 @@ export default function AuditLogs() {
         setBlockchainEvents(bcRes.data.events || []);
       }
     } catch (err) {
-      console.error(err);
+      setError(err.response?.status === 429
+        ? 'Request limit reached. Please wait before refreshing.'
+        : err.response?.data?.error || 'Unable to retrieve audit records.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { loadData(); }, [severityFilter, actionFilter, tab]);
+  useEffect(() => { loadData(); }, [severityFilter, actionFilter, tab, caseFilter, expandedCase]);
 
   const filtered = logs.filter(l =>
     !search ||
@@ -56,12 +94,12 @@ export default function AuditLogs() {
   );
 
   return (
-    <div className="space-y-5 animate-fadeIn">
+    <div className="cg-audit-page space-y-4 animate-fadeIn">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold text-white flex items-center gap-2">
-            <ClipboardList size={24} className="text-blue-400" />
+            <ClipboardList size={24} className="text-emerald-400" />
             Audit Logs
           </h1>
           <p className="text-slate-500 text-sm mt-1">Complete audit trail of all system actions</p>
@@ -71,14 +109,20 @@ export default function AuditLogs() {
         </button>
       </div>
 
+      {error && (
+        <div role="alert" className="glass-card p-4 text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Stats */}
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Total Events', value: stats.total, color: '#1e90ff' },
-            { label: 'Critical Events', value: stats.critical, color: '#ff3366' },
-            { label: 'Evidence Actions', value: stats.byResource?.find(r => r._id === 'EVIDENCE')?.count || 0, color: '#00ff88' },
-            { label: 'Blockchain Ops', value: stats.byAction?.filter(a => a._id?.includes('BLOCKCHAIN')).reduce((s, a) => s + a.count, 0) || 0, color: '#ffcc00' }
+            { label: 'Total Events', value: stats.total, color: '#79AC8B' },
+            { label: 'Critical Events', value: stats.critical, color: '#D58A80' },
+            { label: 'Evidence Actions', value: stats.byResource?.find(r => r._id === 'EVIDENCE')?.count || 0, color: '#75B798' },
+            { label: 'Blockchain Ops', value: stats.byAction?.filter(a => a._id?.includes('BLOCKCHAIN')).reduce((s, a) => s + a.count, 0) || 0, color: '#C7AA6D' }
           ].map(({ label, value, color }) => (
             <div key={label} className="glass-card p-4">
               <div className="text-2xl font-display font-bold" style={{ color }}>{value}</div>
@@ -89,10 +133,11 @@ export default function AuditLogs() {
       )}
 
       {/* Tabs */}
-      <div className="flex rounded-lg p-1 w-fit" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(30,144,255,0.15)' }}>
-        {[['logs', ClipboardList, 'Audit Logs'], ['blockchain', LinkIcon, 'Blockchain Events']].map(([key, Icon, label]) => (
+      <div className="flex rounded-lg p-1 w-fit" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(121,172,139,0.15)' }}>
+        {[['logs', ClipboardList, 'Audit Logs'], ['blockchain', LinkIcon, 'Blockchain Events'],
+          ['incidents', Flag, 'Compliance Incidents']].map(([key, Icon, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-display font-medium transition-all ${tab === key ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-display font-medium transition-all ${tab === key ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`}>
             <Icon size={14} />
             {label}
           </button>
@@ -108,18 +153,60 @@ export default function AuditLogs() {
               <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                 placeholder="Search logs..." className="input-field pl-9 text-sm" />
             </div>
+            {caseError && <p className="text-red-400">{caseError}</p>}
+
             <select value={severityFilter} onChange={e => setSeverityFilter(e.target.value)} className="input-field text-sm w-auto">
               <option value="">All Severity</option>
               {['LOW','MEDIUM','HIGH','CRITICAL'].map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
 
+          <div className="cg-case-accordion">
+            {[
+              ...cases,
+              {
+                _id: 'system',
+                title: 'System & Personnel Activity',
+                caseNumber: 'SYSTEM RECORDS'
+              },
+              {
+                _id: 'all',
+                title: 'Complete Audit Trail',
+                caseNumber: 'ALL ACTIVITY'
+              }
+            ].map(c => (
+              <section className="cg-audit-case" key={c._id}>
+                <button
+                  className="cg-audit-case-header"
+                  aria-expanded={expandedCase === c._id}
+                  onClick={() => {
+                    const next = expandedCase === c._id
+                      ? null : c._id;
+                    setExpandedCase(next);
+                    setLogs([]);
+                    setCaseFilter(
+                      next === 'all' || !next ? '' : next
+                    );
+                    if (next) setLoading(true);
+                  }}>
+                  <FolderOpen size={18} />
+                  <div>
+                    <strong>{c.title}</strong>
+                    <small>{c.caseNumber}</small>
+                  </div>
+                  {expandedCase === c._id
+                    ? <ChevronDown size={16} />
+                    : <ChevronRight size={16} />}
+                </button>
+
+                {expandedCase === c._id && (
+                  <div className="cg-audit-case-content">
           {/* Logs table */}
           <div className="glass-card overflow-hidden">
             {loading ? (
               <div className="p-8 text-center"><div className="spinner mx-auto" /></div>
             ) : filtered.length === 0 ? (
-              <div className="p-10 text-center text-slate-600">No audit logs found</div>
+              <div className="p-10 text-center text-slate-600">{error ? 'Audit records unavailable' : 'No audit logs found'}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="data-table">
@@ -132,6 +219,7 @@ export default function AuditLogs() {
                       <th>Severity</th>
                       <th>Status</th>
                       <th>Timestamp</th>
+                      {user?.role === 'AUDITOR' && <th>Review</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -139,8 +227,11 @@ export default function AuditLogs() {
                       <tr key={log._id}>
                         <td>
                           <span className="font-mono text-xs flex items-center gap-1.5">
-                            <span>{ACTION_ICONS[log.action] || '•'}</span>
-                            <span className="text-blue-400">{log.action}</span>
+                            {React.createElement(
+      ACTION_ICONS[log.action] || Activity,
+      { size: 13, strokeWidth: 1.5 }
+    )}
+                            <span className="text-emerald-400">{log.action}</span>
                           </span>
                         </td>
                         <td className="text-xs">{log.performedByEmail || log.walletAddress?.slice(0, 12) || '—'}</td>
@@ -165,6 +256,11 @@ export default function AuditLogs() {
                         <td className="text-xs text-slate-600 font-mono whitespace-nowrap">
                           {new Date(log.createdAt).toLocaleString()}
                         </td>
+                        {user?.role === 'AUDITOR' && (
+                          <td>
+                            <FlagIncident log={log} />
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -172,8 +268,15 @@ export default function AuditLogs() {
               </div>
             )}
           </div>
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
         </>
       )}
+
+      {tab === 'incidents' && <IncidentRegister />}
 
       {tab === 'blockchain' && (
         <div className="glass-card overflow-hidden">
@@ -201,7 +304,7 @@ export default function AuditLogs() {
                 <tbody>
                   {blockchainEvents.map((ev, i) => (
                     <tr key={i}>
-                      <td className="font-mono text-xs text-blue-400">{ev.evidenceId?.slice(0, 20)}...</td>
+                      <td className="font-mono text-xs text-emerald-400">{ev.evidenceId?.slice(0, 20)}...</td>
                       <td><div className="hash-display text-xs truncate max-w-32">{ev.fileHash}</div></td>
                       <td><div className="hash-display text-xs truncate max-w-24">{ev.ipfsCID}</div></td>
                       <td className="font-mono text-xs">{ev.uploader?.slice(0, 10)}...</td>

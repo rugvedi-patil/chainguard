@@ -56,34 +56,4 @@ const uploadToIPFS = async (fileBuffer, fileName, metadata = {}) => {
   }
 };
 
-/**
- * Test Pinata authentication
- */
-const testPinataAuth = async () => {
-  try {
-    const response = await axios.get(
-      `${PINATA_BASE_URL}/data/testAuthentication`,
-      { headers: getPinataHeaders() }
-    );
-    return response.data;
-  } catch (err) {
-    throw new Error('Pinata authentication failed');
-  }
-};
-
-/**
- * Get list of pinned files
- */
-const getPinnedFiles = async () => {
-  try {
-    const response = await axios.get(
-      `${PINATA_BASE_URL}/data/pinList?status=pinned&pageLimit=50`,
-      { headers: getPinataHeaders() }
-    );
-    return response.data;
-  } catch (err) {
-    throw new Error('Failed to fetch pinned files');
-  }
-};
-
-module.exports = { uploadToIPFS, testPinataAuth, getPinnedFiles };
+module.exports = { uploadToIPFS };

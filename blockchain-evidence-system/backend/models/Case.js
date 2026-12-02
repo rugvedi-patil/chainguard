@@ -71,7 +71,7 @@ caseSchema.pre('validate', async function (next) {
     const year = new Date().getFullYear();
     // Random 3-char suffix prevents collisions on concurrent creates
     const suffix = Math.random().toString(36).slice(2, 5).toUpperCase();
-    const count = await mongoose.model('Case').countDocuments();
+    const count = await this.constructor.countDocuments();
     this.caseNumber = `CASE-${year}-${String(count + 1).padStart(5, '0')}-${suffix}`;
   }
   next();

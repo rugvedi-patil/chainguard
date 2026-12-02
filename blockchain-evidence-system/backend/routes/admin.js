@@ -1,8 +1,9 @@
+const protectDemoAccounts = require('../middleware/protectDemoAccounts');
 const express  = require('express');
 const router   = express.Router();
-const User     = require('../models/User');
-const Evidence = require('../models/Evidence');
-const Case     = require('../models/Case');
+const User     = require('../utils/workspaceModel')(require('../models/User'));
+const Evidence = require('../utils/workspaceModel')(require('../models/Evidence'));
+const Case     = require('../utils/workspaceModel')(require('../models/Case'));
 const { authenticate, authorize } = require('../middleware/auth');
 const { createAuditLog }          = require('../utils/auditLogger');
 
@@ -48,6 +49,14 @@ router.post('/users', authenticate, authorize('ADMIN'), async (req, res) => {
       return res.status(400).json({ error: 'Name, email, password and role are required' });
     }
 
+    if (typeof password !== 'string' ||
+        password.length < 12 ||
+        Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({
+        error: 'Password must contain at least 12 characters and at most 72 UTF-8 bytes'
+      });
+    }
+
     const exists = await User.findOne({ email: email.toLowerCase() });
     if (exists) return res.status(409).json({ error: 'Email already registered' });
 
@@ -87,7 +96,7 @@ router.post('/users', authenticate, authorize('ADMIN'), async (req, res) => {
 });
 
 // PUT /api/admin/users/:id/role — change a user's role
-router.put('/users/:id/role', authenticate, authorize('ADMIN'), async (req, res) => {
+router.put('/users/:id/role', authenticate, authorize('ADMIN'), protectDemoAccounts, async (req, res) => {
   try {
     const { role } = req.body;
     const validRoles = ['ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'];
@@ -120,7 +129,7 @@ router.put('/users/:id/role', authenticate, authorize('ADMIN'), async (req, res)
 });
 
 // PUT /api/admin/users/:id/approve — approve a pending registration
-router.put('/users/:id/approve', authenticate, authorize('ADMIN'), async (req, res) => {
+router.put('/users/:id/approve', authenticate, authorize('ADMIN'), protectDemoAccounts, async (req, res) => {
   try {
     const { role } = req.body; // admin can set final role on approval
     const user = await User.findById(req.params.id);
@@ -150,7 +159,7 @@ router.put('/users/:id/approve', authenticate, authorize('ADMIN'), async (req, r
 });
 
 // PUT /api/admin/users/:id/toggle-active — activate or deactivate
-router.put('/users/:id/toggle-active', authenticate, authorize('ADMIN'), async (req, res) => {
+router.put('/users/:id/toggle-active', authenticate, authorize('ADMIN'), protectDemoAccounts, async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ error: 'User not found' });

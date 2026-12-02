@@ -1,5 +1,5 @@
 require("@nomicfoundation/hardhat-toolbox");
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, "../backend/.env") });
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
@@ -13,6 +13,13 @@ module.exports = {
     }
   },
   networks: {
+    sepolia: {
+      url: process.env.RPC_URL,
+      chainId: 11155111,
+      accounts: process.env.BACKEND_PRIVATE_KEY
+        ? [process.env.BACKEND_PRIVATE_KEY]
+        : []
+    },
     // Local Hardhat network - no gas fees, instant mining
     localhost: {
       url: "http://127.0.0.1:8545",

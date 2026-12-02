@@ -62,7 +62,7 @@ const initBlockchain = async () => {
     const ethers = getEthers();
 
     if (!ethers) {
-      console.warn("⚠️ ethers not installed — blockchain disabled");
+      console.warn(" ethers not installed — blockchain disabled");
       return false;
     }
 
@@ -77,7 +77,7 @@ const initBlockchain = async () => {
     const contractAddress = process.env.CONTRACT_ADDRESS;
 
     if (!contractAddress) {
-      console.warn("⚠️ CONTRACT_ADDRESS missing in .env");
+      console.warn(" CONTRACT_ADDRESS missing in .env");
       return false;
     }
 
@@ -91,7 +91,7 @@ const initBlockchain = async () => {
 
     return true;
   } catch (err) {
-    console.warn("⚠️ Blockchain init failed:", err.message);
+    console.warn(" Blockchain init failed:", err.message);
     return false;
   }
 };
@@ -114,11 +114,11 @@ const storeEvidenceOnChain = async (evidenceId, fileHash, ipfsCID, caseId) => {
       caseId
     );
 
-    console.log("⛓ Transaction sent:", tx.hash);
+    console.log(" Transaction sent:", tx.hash);
 
     const receipt = await tx.wait();
 
-    console.log("✅ Transaction confirmed:", receipt.hash);
+    console.log(" Transaction confirmed:", receipt.hash);
 
     return {
       txHash: receipt.hash,

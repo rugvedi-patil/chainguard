@@ -2,10 +2,19 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const crypto = require('crypto');
-const { v4: uuidv4 } = require('uuid');
+const { encryptEvidence, decryptEvidence } =
+  require('../utils/encryption');
+const { randomUUID: uuidv4 } = require('node:crypto');
 
-const Evidence = require('../models/Evidence');
-const Case = require('../models/Case');
+const Evidence = require('../utils/workspaceModel')(require('../models/Evidence'));
+const {
+  retrieveEvidence,
+  compareIntegrity
+} = require('../utils/evidenceIntegrity');
+
+const Case = require('../utils/workspaceModel')(require('../models/Case'));
+const { canAccessCase, requireCaseAccess } =
+  require('../middleware/caseAccess');
 
 const { authenticate, authorize } = require('../middleware/auth');
 const { uploadToIPFS } = require('../utils/ipfs');
@@ -17,13 +26,21 @@ const { createAuditLog } = require('../utils/auditLogger');
 ========================= */
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024 },
 });
 
 /* =========================
    UPLOAD EVIDENCE
 ========================= */
-router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), upload.single('file'), async (req, res) => {
+const blockchainOperationLimiter = require('express-rate-limit')({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Blockchain operation limit reached. Try again later.' }
+});
+
+router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), blockchainOperationLimiter, upload.single('file'), async (req, res) => {
   try {
     const { caseId, description, evidenceType } = req.body;
 
@@ -39,7 +56,7 @@ router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), upload.single
       return res.status(404).json({ error: 'Case not found' });
 
     // Police restriction
-    if (req.user.role === 'POLICE' && caseDoc.assignedOfficer.toString() !== req.user._id.toString()) {
+    if (!canAccessCase(req.user, caseDoc)) {
       return res.status(403).json({ error: 'You can only upload evidence to your own cases' });
     }
 
@@ -47,35 +64,52 @@ router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), upload.single
     const fileHash = crypto.createHash('sha256').update(req.file.buffer).digest('hex');
 
     // 2. Check duplicate
-    const existing = await Evidence.findOne({ fileHash });
+    const existing = await Evidence.findOne({ fileHash, caseId, isDeleted: false });
     if (existing) {
-      return res.status(409).json({ error: 'Duplicate evidence: file already exists', existingId: existing._id });
+      return res.status(409).json({ error: 'Duplicate evidence: file already exists' });
     }
 
-    // 3. Upload to IPFS
-    let ipfsResult;
-    try {
-      ipfsResult = await uploadToIPFS(req.file.buffer, req.file.originalname, {
-        mimetype: req.file.mimetype,
-        caseId,
-        uploadedBy: req.user.email
-      });
-    } catch (ipfsErr) {
-      console.error('IPFS error:', ipfsErr.message);
-      return res.status(500).json({ error: `IPFS upload failed: ${ipfsErr.message}` });
-    }
-
+    // Encrypt evidence before external storage
     const evidenceId = `EVD-${uuidv4()}`;
+    const encrypted = encryptEvidence(req.file.buffer, evidenceId);
+
+    let ipfsResult;
+
+    try {
+      ipfsResult = await uploadToIPFS(
+        encrypted,
+        `${evidenceId}.enc`,
+        { mimetype: 'application/octet-stream' }
+      );
+    } catch {
+      return res.status(502).json({
+        error: 'Evidence storage unavailable'
+      });
+    }
 
     // 4. Store on blockchain
     let blockchainResult = null;
     try {
       blockchainResult = await storeEvidenceOnChain(evidenceId, fileHash, ipfsResult.cid, caseId);
     } catch (bcErr) {
-      console.warn('Blockchain store failed (non-fatal):', bcErr.message);
+
+      console.warn('Blockchain registration failed');
+
+      return res.status(502).json({
+        error: 'Blockchain registration unavailable. Please retry.'
+      });
+
+    }
+
+
+    if (!blockchainResult?.txHash) {
+      return res.status(502).json({
+        error: 'Blockchain confirmation unavailable'
+      });
     }
 
     // 5. Save to MongoDB
+
     const evidence = new Evidence({
       evidenceId,
       caseId,
@@ -86,6 +120,7 @@ router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), upload.single
       fileHash,
       ipfsCID: ipfsResult.cid,
       ipfsUrl: ipfsResult.url,
+      encryptionVersion: 'CGV2',
       blockchainTx: blockchainResult?.txHash,
       blockchainBlock: blockchainResult?.blockNumber,
       blockchainTimestamp: blockchainResult?.timestamp,
@@ -134,14 +169,16 @@ router.post('/upload', authenticate, authorize('ADMIN', 'POLICE'), upload.single
 
   } catch (err) {
     console.error('Evidence upload error:', err.message, err.stack);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to complete evidence operation' });
   }
 });
 
 /* =========================
    GET EVIDENCE BY CASE
 ========================= */
-router.get('/case/:caseId', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'), async (req, res) => {
+router.get('/case/:caseId', authenticate,
+  authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'),
+  requireCaseAccess, async (req, res) => {
   try {
     const evidence = await Evidence.find({ caseId: req.params.caseId, isDeleted: false })
       .populate('uploadedBy', 'name email walletAddress')
@@ -149,17 +186,20 @@ router.get('/case/:caseId', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC
       .sort({ createdAt: -1 });
     res.json({ evidence });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to complete evidence operation' });
   }
 });
 
 /* =========================
    VERIFY EVIDENCE
 ========================= */
-router.post('/verify/:id', authenticate, authorize('ADMIN', 'FORENSIC'), async (req, res) => {
+router.post('/verify/:id', authenticate, authorize('ADMIN', 'FORENSIC'), blockchainOperationLimiter, async (req, res) => {
   try {
     const evidence = await Evidence.findById(req.params.id);
-    if (!evidence) return res.status(404).json({ error: 'Evidence not found' });
+    if (!evidence || evidence.isDeleted ||
+        !canAccessCase(req.user, await Case.findById(evidence.caseId?._id || evidence.caseId))) {
+      return res.status(404).json({ error: 'Evidence not found' });
+    }
 
     let blockchainData = null;
     let integrityCheck = 'FAILED';
@@ -167,7 +207,10 @@ router.post('/verify/:id', authenticate, authorize('ADMIN', 'FORENSIC'), async (
     try {
       blockchainData = await getEvidenceFromChain(evidence.evidenceId);
       if (blockchainData && blockchainData.exists) {
-        integrityCheck = blockchainData.fileHash === evidence.fileHash ? 'VERIFIED' : 'TAMPERED';
+        const plaintext = await retrieveEvidence(evidence);
+        integrityCheck = compareIntegrity(
+          plaintext, evidence, blockchainData
+        );
       }
     } catch (bcErr) {
       console.warn('Blockchain verify error:', bcErr.message);
@@ -204,13 +247,80 @@ router.post('/verify/:id', authenticate, authorize('ADMIN', 'FORENSIC'), async (
     res.json({ evidence, integrityCheck, blockchainData });
 
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to complete evidence operation' });
   }
 });
 
 /* =========================
    GET SINGLE EVIDENCE
 ========================= */
+
+router.get('/:id/download',
+  authenticate,
+  authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'),
+  async (req, res) => {
+    try {
+      const evidence = await Evidence.findById(req.params.id);
+
+      if (!evidence || evidence.isDeleted ||
+          !canAccessCase(req.user,
+            await Case.findById(evidence.caseId))) {
+        return res.status(404).json({
+          error: 'Evidence not found'
+        });
+      }
+
+      const plaintext = await retrieveEvidence(evidence);
+      const chain = await getEvidenceFromChain(evidence.evidenceId);
+
+      if (compareIntegrity(plaintext, evidence, chain) !== 'VERIFIED') {
+        return res.status(409).json({
+          error: 'Evidence integrity could not be confirmed'
+        });
+      }
+
+      const result = await Evidence.updateOne(
+        { _id: evidence._id, isDeleted: false },
+        {
+          $push: {
+            chainOfCustody: {
+              action: 'ACCESSED',
+              performedBy: req.user._id,
+              timestamp: new Date(),
+              notes: 'Authorized integrity-checked download'
+            }
+          }
+        }
+      );
+
+      if (!result.matchedCount) {
+        return res.status(404).json({
+          error: 'Evidence not found'
+        });
+      }
+
+      res.set({
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Type': 'application/octet-stream'
+      });
+
+      res.attachment(evidence.originalName || 'evidence.bin');
+      res.set({
+        'Content-Type': 'application/octet-stream',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+        'X-Content-Type-Options': 'nosniff'
+      });
+
+      return res.send(plaintext);
+    } catch {
+      return res.status(502).json({
+        error: 'Evidence retrieval unavailable'
+      });
+    }
+  }
+);
+
 router.get('/:id', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDITOR'), async (req, res) => {
   try {
     const evidence = await Evidence.findById(req.params.id)
@@ -219,7 +329,8 @@ router.get('/:id', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDIT
       .populate('caseId', 'caseNumber title')
       .populate('chainOfCustody.performedBy', 'name email');
 
-    if (!evidence || evidence.isDeleted) {
+    if (!evidence || evidence.isDeleted ||
+        !canAccessCase(req.user, await Case.findById(evidence.caseId?._id || evidence.caseId))) {
       return res.status(404).json({ error: 'Evidence not found' });
     }
 
@@ -235,7 +346,7 @@ router.get('/:id', authenticate, authorize('ADMIN', 'POLICE', 'FORENSIC', 'AUDIT
 
     res.json({ evidence });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to complete evidence operation' });
   }
 });
 
