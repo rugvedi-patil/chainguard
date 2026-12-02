@@ -40,6 +40,24 @@ const { initBlockchain } = require('./utils/blockchain');
 
 const app = express();
 
+app.use((req, res, next) => {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.PUBLIC_ACCESS_ENABLED !== 'true'
+  ) {
+    if (req.method === 'GET' && req.path === '/health') {
+      return res.json({ status: 'ok' });
+    }
+
+    return res.status(503).json({
+      error: 'ChainGuard beta is temporarily closed'
+    });
+  }
+
+  next();
+});
+
+
 app.disable('x-powered-by');
 
 app.use(require('helmet')({
