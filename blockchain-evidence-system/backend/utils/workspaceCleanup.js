@@ -30,6 +30,12 @@ async function cleanupWorkspaces() {
       await mongoose.connection.removeDb(session.databaseName);
       await DemoSession.deleteOne({ _id: session._id });
     }
+  } catch (err) {
+    console.error('Workspace cleanup error:', {
+      name: err.name,
+      code: err.code,
+      codeName: err.codeName
+    });
   } finally {
     running = false;
   }
