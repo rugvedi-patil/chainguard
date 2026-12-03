@@ -34,7 +34,8 @@ async function cleanupWorkspaces() {
     console.error('Workspace cleanup error:', {
       name: err.name,
       code: err.code,
-      codeName: err.codeName
+      codeName: err.codeName,
+      message: err.message
     });
   } finally {
     running = false;
