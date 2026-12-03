@@ -21,6 +21,11 @@ async function cleanupWorkspaces() {
         continue;
       }
 
+      if (Buffer.byteLength(session.databaseName, 'utf8') > 38) {
+        console.warn('Legacy workspace requires manual cleanup');
+        continue;
+      }
+
       const connection = mongoose.connection.useDb(
         session.databaseName,
         { useCache: true }
